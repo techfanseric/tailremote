@@ -2042,3 +2042,7 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
     transition-delay: 0s !important;
   }
 }
+
+#mouseOverlayButton .icon-overlay-off{display:none}
+#mouseOverlayButton[aria-pressed=false] .icon-overlay-on{display:none}
+#mouseOverlayButton[aria-pressed=false] .icon-overlay-off{display:block}

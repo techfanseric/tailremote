@@ -307,6 +307,83 @@ test('mouse dock button hold-and-slide enforces 3px deadzone and drags smoothly'
   ]);
 });
 
+test('mobile mouse overlay toggle hides the dock and cursor without changing trackpad mode', () => {
+  const dockClasses = new Set();
+  const attrs = new Map();
+  const mouseDock = {
+    hidden: false,
+    style: { transform: '', transition: '', setProperty() {} },
+    classList: {
+      add: (name) => dockClasses.add(name),
+      remove: (name) => dockClasses.delete(name),
+    },
+    setAttribute(name, value) { attrs.set(name, value); },
+    querySelectorAll: () => [],
+  };
+  const overlayButton = {
+    title: '',
+    onclick: null,
+    setAttribute(name, value) { attrs.set(`overlay:${name}`, value); },
+  };
+  const noop = {
+    hidden: true,
+    style: { setProperty() {} },
+    setAttribute() {},
+    addEventListener() {},
+    querySelectorAll: () => [],
+  };
+  const byId = {
+    mouseDock,
+    dockKeyboard: { ...noop },
+    mouseButton: { ...noop },
+    mouseOverlayButton: overlayButton,
+    keyBar: { ...noop },
+    softKeyboard: { ...noop },
+  };
+  globalThis.window = { innerWidth: 390, innerHeight: 844, addEventListener() {}, removeEventListener() {} };
+  globalThis.document = { getElementById: (id) => byId[id] ?? null };
+
+  const prefs = { touch: 'trackpad' };
+  const cursor = { hidden: false };
+  let saves = 0;
+  let showCursorCalls = 0;
+  const { refreshTouchMode } = installMobileUI({
+    touchViewer: true,
+    zoom: {},
+    touchCursor: cursor,
+    input: {
+      showCursor() { showCursorCalls++; },
+      syncCursor() {},
+      isSoftKeyboardOpen: () => false,
+      closeSoftKeyboard() {},
+      openSoftKeyboard() {},
+      mouseButtonDown() {},
+      mouseButtonUp() {},
+      dragTrackpad() {},
+    },
+    getPrefs: () => prefs,
+    getHost: () => null,
+    save() { saves++; },
+    closePanel() {},
+  });
+
+  refreshTouchMode();
+  assert.equal(prefs.touch, 'trackpad');
+  assert.equal(dockClasses.has('dock-hidden'), false);
+  assert.equal(attrs.get('overlay:aria-pressed'), 'true');
+  assert.equal(overlayButton.title, 'Hide mouse overlay');
+  assert.equal(showCursorCalls, 1);
+
+  overlayButton.onclick();
+  assert.equal(prefs.mouseOverlay, false);
+  assert.equal(prefs.touch, 'trackpad');
+  assert.equal(dockClasses.has('dock-hidden'), true);
+  assert.equal(cursor.hidden, true);
+  assert.equal(attrs.get('overlay:aria-pressed'), 'false');
+  assert.equal(overlayButton.title, 'Show mouse overlay');
+  assert.equal(saves, 1);
+});
+
 test('hardwareKey triggers clipboard sync for Ctrl+Shift+C/V and ignores Meta+Shift+C/V', async () => {
   let pasteCount = 0;
   let copyCount = 0;

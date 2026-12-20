@@ -11,6 +11,7 @@ export function installTouchInput({
   zoom,
   touchViewer,
   touchCursor,
+  getTouchCursorVisible,
   softKeyboard,
   mode,
   state,
@@ -80,7 +81,7 @@ export function installTouchInput({
   function renderCursor() {
     if (!touchCursor) return;
     const { frame, viewport } = zoom;
-    const visible = Boolean(touchViewer && !hardwarePointer && mode() !== 'direct' && frame && viewport);
+    const visible = Boolean(touchViewer && getTouchCursorVisible?.() !== false && !hardwarePointer && mode() !== 'direct' && frame && viewport);
     touchCursor.hidden = !visible;
     if (!visible) {
       mouseDock?.classList.remove('cursor-under');

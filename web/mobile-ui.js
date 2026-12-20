@@ -15,6 +15,7 @@ export function installMobileUI({
   input,
   getHost,
   getPrefs,
+  touchCursor,
   save,
   closePanel,
   restoreStageFocus,
@@ -22,6 +23,7 @@ export function installMobileUI({
   const mouseDock = $('mouseDock');
   const dockKeyboard = $('dockKeyboard');
   const mouseButton = $('mouseButton');
+  const mouseOverlayButton = $('mouseOverlayButton');
   const keyBar = $('keyBar');
   const softKeyboard = $('softKeyboard');
 
@@ -49,12 +51,13 @@ export function installMobileUI({
     const prefs = getPrefs();
     if (!prefs) return;
     const mouseOn = prefs.touch !== 'direct';
+    const overlayOn = prefs.mouseOverlay !== false;
     const kbOpen = !keyBar.hidden;
     if (draggingCount === 0) {
       mouseDock.style.transition = '';
       mouseDock.style.transform = '';
     }
-    setDockHidden(mouseDock, !mouseOn || kbOpen);
+    setDockHidden(mouseDock, !mouseOn || kbOpen || !overlayOn);
     mouseDock.hidden = false;
     if (dockKeyboard) {
       setClass(dockKeyboard, 'dock-solo', !mouseOn);
@@ -63,7 +66,12 @@ export function installMobileUI({
       dockKeyboard.hidden = false;
     }
     mouseButton.setAttribute('aria-pressed', String(mouseOn));
-    if (mouseOn) input.showCursor();
+    if (mouseOverlayButton) {
+      mouseOverlayButton.setAttribute('aria-pressed', String(overlayOn));
+      mouseOverlayButton.title = t(overlayOn ? 'toolbar.hideMouseOverlay' : 'toolbar.showMouseOverlay');
+    }
+    if (touchCursor && !overlayOn) touchCursor.hidden = true;
+    if (mouseOn && overlayOn) input.showCursor();
     else input.syncCursor();
   }
 
@@ -75,6 +83,17 @@ export function installMobileUI({
     refreshTouchMode();
     restoreStageFocus?.(mouseButton);
   };
+
+  if (mouseOverlayButton) {
+    mouseOverlayButton.onclick = () => {
+      const prefs = getPrefs();
+      if (!prefs) return;
+      prefs.mouseOverlay = prefs.mouseOverlay === false;
+      save();
+      refreshTouchMode();
+      restoreStageFocus?.(mouseOverlayButton);
+    };
+  }
 
   for (const btn of mouseDock.querySelectorAll('[data-mouse-btn]')) {
     const code = Number(btn.dataset.mouseBtn);

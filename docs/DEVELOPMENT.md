@@ -78,3 +78,20 @@ On the viewer machine (Chrome + Node.js 22+):
 ```sh
 HEADED=1 node tests/e2e/viewer.mjs "$HOST_URL/display/virtual" --fixture
 ```
+
+## Maintaining a Personal Fork
+
+The custom mobile mouse-overlay toggle lives on a branch in the personal fork. Keep `main` aligned with the upstream repository, then rebase the custom branch on top of it:
+
+```sh
+git remote add upstream https://github.com/LewisOrton/tailremote.git  # once
+git fetch upstream --prune
+git switch main
+git merge --ff-only upstream/main
+git push origin main
+git switch feature/hide-mouse-overlay
+git rebase main
+git push --force-with-lease origin feature/hide-mouse-overlay
+```
+
+If the rebase reports a conflict, resolve it while keeping the overlay changes, run `git add ...`, then `git rebase --continue`. The branch can then be built with `./macos/install.sh`. The install script writes to `~/Applications/TailRemote.app`, so it leaves the system copy in `/Applications` untouched.
