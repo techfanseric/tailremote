@@ -42,6 +42,7 @@ final class HubWindow: NSWindow {
 final class MainWindowController: NSObject {
     let model: HubViewModel
     private(set) var window: HubWindow?
+    private let permissionGuide = PermissionGuidePanel()
     private var pollTimer: Timer?
     private var peerTimer: Timer?
     private var userResized = false
@@ -50,6 +51,10 @@ final class MainWindowController: NSObject {
 
     init(model: HubViewModel) {
         self.model = model
+        super.init()
+        model.onPermissionGuide = { [weak self] kind in
+            self?.permissionGuide.show(kind: kind)
+        }
     }
 
     deinit {
@@ -157,6 +162,7 @@ final class MainWindowController: NSObject {
     }
 
     @objc private func windowWillClose(_ notification: Notification) {
+        permissionGuide.close()
         pollTimer?.invalidate()
         pollTimer = nil
         peerTimer?.invalidate()

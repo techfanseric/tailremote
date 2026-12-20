@@ -19,7 +19,7 @@ enum PlatformPermissions {
                 UserDefaults.standard.set(true, forKey: screenPromptedKey)
                 return CGRequestScreenCaptureAccess()
             }
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+            openSettings(name)
             return false
         case "control":
             if AXIsProcessTrusted() { return true }
@@ -27,10 +27,20 @@ enum PlatformPermissions {
                 UserDefaults.standard.set(true, forKey: controlPromptedKey)
                 return AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
             }
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            openSettings(name)
             return false
         default:
             return false
         }
+    }
+
+    @MainActor static func openSettings(_ name: String) {
+        let anchor: String
+        switch name {
+        case "screen": anchor = "Privacy_ScreenCapture"
+        case "control": anchor = "Privacy_Accessibility"
+        default: return
+        }
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)")!)
     }
 }

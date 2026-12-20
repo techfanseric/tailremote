@@ -95,3 +95,5 @@ git push --force-with-lease origin feature/hide-mouse-overlay
 ```
 
 If the rebase reports a conflict, resolve it while keeping the overlay changes, run `git add ...`, then `git rebase --continue`. The branch can then be built with `./macos/install.sh`. The install script writes to `~/Applications/TailRemote.app`, so it leaves the system copy in `/Applications` untouched.
+
+The fork also includes a macOS permission guide panel. When Screen Recording or Accessibility is missing, click Grant to open a floating guide that follows System Settings. Its TailRemote icon can be dragged into the matching permission list. Avoid the official in-app updater while using the fork because it replaces the app bundle. Sync and rebuild the fork to preserve its custom changes.

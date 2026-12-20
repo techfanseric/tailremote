@@ -84,6 +84,7 @@ final class HubViewModel {
     var serviceHooks = ServiceHooks()
 
     var onChange: ((HubState) -> Void)?
+    var onPermissionGuide: ((String) -> Void)?
     private var batchDepth = 0
     private var pendingChange = false
 
@@ -545,8 +546,11 @@ final class HubViewModel {
     }
 
     func requestPermission(_ kind: String) {
-        _ = PlatformPermissions.request(kind)
+        let granted = PlatformPermissions.request(kind)
         refreshLocal()
+        if !granted {
+            onPermissionGuide?(kind)
+        }
     }
 
     @MainActor
