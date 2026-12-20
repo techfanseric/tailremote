@@ -26,7 +26,6 @@ private final class PermissionGuideDragView: NSImageView, NSDraggingSource {
 final class PermissionGuidePanel: NSPanel {
     private var permissionKind = "screen"
     private var tracker: Timer?
-    private var hiddenForConfirmation = false
     private let titleLabel = HubTheme.makeLabel("", size: 15, weight: .semibold)
     private let instructionLabel = HubTheme.makeLabel("", size: 12.5, color: .secondaryLabelColor, singleLine: false)
     private let targetLabel = HubTheme.makeLabel("", size: 12, weight: .medium, color: .controlAccentColor)
@@ -36,7 +35,7 @@ final class PermissionGuidePanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 326, height: 214),
+            contentRect: NSRect(x: 0, y: 0, width: 280, height: 170),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -84,15 +83,6 @@ final class PermissionGuidePanel: NSPanel {
         tracker = Timer.scheduledTimer(withTimeInterval: 0.18, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                if self.confirmationWindowFrame() != nil {
-                    self.hiddenForConfirmation = true
-                    self.orderOut(nil)
-                    return
-                }
-                if self.hiddenForConfirmation {
-                    self.hiddenForConfirmation = false
-                    self.orderFrontRegardless()
-                }
                 if self.isGranted { self.closeGuide() }
                 else { self.reposition() }
             }
@@ -102,7 +92,6 @@ final class PermissionGuidePanel: NSPanel {
     override func close() {
         tracker?.invalidate()
         tracker = nil
-        hiddenForConfirmation = false
         super.close()
     }
 
@@ -151,19 +140,19 @@ final class PermissionGuidePanel: NSPanel {
         dragIcon.toolTip = localized("Drag this icon", "拖动此图标")
         dragIcon.setContentHuggingPriority(.required, for: .horizontal)
         dragIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
-        dragIcon.pinSize(width: 54, height: 54)
+        dragIcon.pinSize(width: 40, height: 40)
 
         let hint = HubTheme.makeLabel(
             localized("Drag this icon", "拖动这个图标"),
-            size: 11.5,
+            size: 10.5,
             color: .secondaryLabelColor
         )
         let iconStack = HubTheme.makeStack([dragIcon, hint], orientation: .vertical, alignment: .centerX, spacing: 4)
-        let textStack = HubTheme.makeStack([titleLabel, instructionLabel, targetLabel], orientation: .vertical, alignment: .leading, spacing: 5)
-        let topStack = HubTheme.makeStack([iconStack, textStack], orientation: .horizontal, alignment: .centerY, spacing: 13)
+        let textStack = HubTheme.makeStack([titleLabel, instructionLabel, targetLabel], orientation: .vertical, alignment: .leading, spacing: 4)
+        let topStack = HubTheme.makeStack([iconStack, textStack], orientation: .horizontal, alignment: .centerY, spacing: 9)
 
         let footer = HubTheme.makeStack([settingsButton, HubTheme.makeSpacer(priority: .init(1)), closeButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
-        let main = HubTheme.makeStack([topStack, footer], orientation: .vertical, alignment: .width, spacing: 14)
+        let main = HubTheme.makeStack([topStack, footer], orientation: .vertical, alignment: .width, spacing: 9)
         card.addSubview(main)
         main.pinEdges(to: card, inset: 16)
         return card
@@ -243,10 +232,19 @@ final class PermissionGuidePanel: NSPanel {
 
         let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main
         let visible = screen?.visibleFrame ?? anchor
-        var x = anchor.maxX + 12
-        if x + panelSize.width > visible.maxX { x = anchor.minX - panelSize.width - 12 }
-        x = min(max(x, visible.minX + 8), visible.maxX - panelSize.width - 8)
-        let y = min(max(anchor.maxY - panelSize.height, visible.minY + 8), visible.maxY - panelSize.height - 8)
-        setFrame(NSRect(x: x, y: y, width: panelSize.width, height: panelSize.height), display: true)
+        let confirmation = confirmationWindowFrame()
+        let candidates = [
+            NSRect(x: anchor.maxX + 12, y: anchor.maxY - panelSize.height, width: panelSize.width, height: panelSize.height),
+            NSRect(x: anchor.minX - panelSize.width - 12, y: anchor.maxY - panelSize.height, width: panelSize.width, height: panelSize.height),
+            NSRect(x: anchor.midX - panelSize.width / 2, y: anchor.maxY + 12, width: panelSize.width, height: panelSize.height),
+            NSRect(x: anchor.midX - panelSize.width / 2, y: anchor.minY - panelSize.height - 12, width: panelSize.width, height: panelSize.height),
+        ]
+        let candidate = candidates.first(where: { rect in
+            visible.contains(rect) && (confirmation == nil || !rect.intersects(confirmation!))
+        }) ?? candidates.first(where: { visible.intersects($0) && (confirmation == nil || !$0.intersects(confirmation!)) })
+        guard var frame = candidate else { return }
+        frame.origin.x = min(max(frame.origin.x, visible.minX + 8), visible.maxX - panelSize.width - 8)
+        frame.origin.y = min(max(frame.origin.y, visible.minY + 8), visible.maxY - panelSize.height - 8)
+        setFrame(frame, display: true)
     }
 }
