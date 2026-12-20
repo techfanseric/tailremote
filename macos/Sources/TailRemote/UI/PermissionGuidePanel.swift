@@ -26,6 +26,7 @@ private final class PermissionGuideDragView: NSImageView, NSDraggingSource {
 final class PermissionGuidePanel: NSPanel {
     private var permissionKind = "screen"
     private var tracker: Timer?
+    private var hiddenForConfirmation = false
     private let titleLabel = HubTheme.makeLabel("", size: 15, weight: .semibold)
     private let instructionLabel = HubTheme.makeLabel("", size: 12.5, color: .secondaryLabelColor, singleLine: false)
     private let targetLabel = HubTheme.makeLabel("", size: 12, weight: .medium, color: .controlAccentColor)
@@ -83,6 +84,15 @@ final class PermissionGuidePanel: NSPanel {
         tracker = Timer.scheduledTimer(withTimeInterval: 0.18, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if self.confirmationWindowFrame() != nil {
+                    self.hiddenForConfirmation = true
+                    self.orderOut(nil)
+                    return
+                }
+                if self.hiddenForConfirmation {
+                    self.hiddenForConfirmation = false
+                    self.orderFrontRegardless()
+                }
                 if self.isGranted { self.closeGuide() }
                 else { self.reposition() }
             }
@@ -92,6 +102,7 @@ final class PermissionGuidePanel: NSPanel {
     override func close() {
         tracker?.invalidate()
         tracker = nil
+        hiddenForConfirmation = false
         super.close()
     }
 
@@ -158,15 +169,52 @@ final class PermissionGuidePanel: NSPanel {
         return card
     }
 
+    private func windowFrame(ownerNames: Set<String>) -> NSRect? {
+        guard let windows = CGWindowListCopyWindowInfo(
+            [.optionOnScreenOnly, .excludeDesktopElements],
+            kCGNullWindowID
+        ) as? [[String: Any]] else { return nil }
+
+        var candidates: [NSRect] = []
+        for info in windows {
+            guard let owner = info[kCGWindowOwnerName as String] as? String,
+                  ownerNames.contains(owner),
+                  let layer = info[kCGWindowLayer as String] as? NSNumber,
+                  layer.intValue == 0,
+                  let rawBounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: rawBounds) else { continue }
+
+            let desktopTop = NSScreen.screens.map(\.frame.maxY).max() ?? NSScreen.main?.frame.maxY ?? 900
+            candidates.append(NSRect(
+                x: bounds.minX,
+                y: desktopTop - bounds.maxY,
+                width: bounds.width,
+                height: bounds.height
+            ))
+        }
+        return candidates.max { $0.width * $0.height < $1.width * $1.height }
+    }
+
     private func settingsWindowFrame() -> NSRect? {
+        windowFrame(ownerNames: ["System Settings", "系统设置"])
+    }
+
+    private func confirmationWindowFrame() -> NSRect? {
         guard let windows = CGWindowListCopyWindowInfo(
             [.optionOnScreenOnly, .excludeDesktopElements],
             kCGNullWindowID
         ) as? [[String: Any]] else { return nil }
 
         for info in windows {
-            guard let owner = info[kCGWindowOwnerName as String] as? String,
-                  owner == "System Settings" || owner == "系统设置",
+            let owner = (info[kCGWindowOwnerName as String] as? String ?? "").lowercased()
+            let name = (info[kCGWindowName as String] as? String ?? "").lowercased()
+            let isConfirmationOwner = owner.contains("universalaccessauthwarn")
+                || owner.contains("securityagent")
+                || owner.contains("authwarn")
+            let isPermissionDialog = name.contains("device control and data access")
+                || name.contains("screen recording")
+                || name.contains("accessibility")
+            guard isConfirmationOwner || isPermissionDialog,
                   let layer = info[kCGWindowLayer as String] as? NSNumber,
                   layer.intValue == 0,
                   let rawBounds = info[kCGWindowBounds as String] as? NSDictionary,
