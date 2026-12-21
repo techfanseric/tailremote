@@ -197,12 +197,13 @@ final class PermissionGuidePanel: NSPanel {
         for info in windows {
             let owner = (info[kCGWindowOwnerName as String] as? String ?? "").lowercased()
             let name = (info[kCGWindowName as String] as? String ?? "").lowercased()
+            let isSystemSettings = owner == "system settings" || owner == "系统设置"
             let isConfirmationOwner = owner.contains("universalaccessauthwarn")
                 || owner.contains("securityagent")
                 || owner.contains("authwarn")
-            let isPermissionDialog = name.contains("device control and data access")
+            let isPermissionDialog = !isSystemSettings && (name.contains("device control and data access")
                 || name.contains("screen recording")
-                || name.contains("accessibility")
+                || name.contains("accessibility"))
             guard isConfirmationOwner || isPermissionDialog,
                   let layer = info[kCGWindowLayer as String] as? NSNumber,
                   layer.intValue == 0,

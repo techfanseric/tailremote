@@ -546,11 +546,11 @@ final class HubViewModel {
     }
 
     func requestPermission(_ kind: String) {
-        let granted = PlatformPermissions.request(kind)
+        // Show the guide before macOS presents its own authorization prompt so the
+        // draggable app icon is already available when System Settings appears.
+        onPermissionGuide?(kind)
+        _ = PlatformPermissions.request(kind)
         refreshLocal()
-        if !granted {
-            onPermissionGuide?(kind)
-        }
     }
 
     @MainActor
