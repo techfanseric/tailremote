@@ -549,8 +549,14 @@ final class HubViewModel {
         // Show the guide before macOS presents its own authorization prompt so the
         // draggable app icon is already available when System Settings appears.
         onPermissionGuide?(kind)
-        _ = PlatformPermissions.request(kind)
-        refreshLocal()
+        Task { @MainActor [weak self] in
+            // Let AppKit draw the guide before AXIsProcessTrustedWithOptions or
+            // CGRequestScreenCaptureAccess can synchronously show Apple's prompt.
+            await Task.yield()
+            guard let self else { return }
+            _ = PlatformPermissions.request(kind)
+            self.refreshLocal()
+        }
     }
 
     @MainActor

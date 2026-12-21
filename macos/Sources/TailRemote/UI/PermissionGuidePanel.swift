@@ -35,7 +35,7 @@ final class PermissionGuidePanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 280, height: 170),
+            contentRect: NSRect(x: 0, y: 0, width: 250, height: 150),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -140,21 +140,21 @@ final class PermissionGuidePanel: NSPanel {
         dragIcon.toolTip = localized("Drag this icon", "拖动此图标")
         dragIcon.setContentHuggingPriority(.required, for: .horizontal)
         dragIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
-        dragIcon.pinSize(width: 40, height: 40)
+        dragIcon.pinSize(width: 34, height: 34)
 
         let hint = HubTheme.makeLabel(
             localized("Drag this icon", "拖动这个图标"),
-            size: 10.5,
+            size: 10,
             color: .secondaryLabelColor
         )
         let iconStack = HubTheme.makeStack([dragIcon, hint], orientation: .vertical, alignment: .centerX, spacing: 4)
-        let textStack = HubTheme.makeStack([titleLabel, instructionLabel, targetLabel], orientation: .vertical, alignment: .leading, spacing: 4)
-        let topStack = HubTheme.makeStack([iconStack, textStack], orientation: .horizontal, alignment: .centerY, spacing: 9)
+        let textStack = HubTheme.makeStack([titleLabel, instructionLabel, targetLabel], orientation: .vertical, alignment: .leading, spacing: 3)
+        let topStack = HubTheme.makeStack([iconStack, textStack], orientation: .horizontal, alignment: .centerY, spacing: 7)
 
         let footer = HubTheme.makeStack([settingsButton, HubTheme.makeSpacer(priority: .init(1)), closeButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
-        let main = HubTheme.makeStack([topStack, footer], orientation: .vertical, alignment: .width, spacing: 9)
+        let main = HubTheme.makeStack([topStack, footer], orientation: .vertical, alignment: .width, spacing: 7)
         card.addSubview(main)
-        main.pinEdges(to: card, inset: 16)
+        main.pinEdges(to: card, inset: 11)
         return card
     }
 
