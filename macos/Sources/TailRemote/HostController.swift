@@ -37,6 +37,7 @@ final class HostController {
     private var restoreTask: Task<Void, Never>?
     private var restoreTaskID: UInt64 = 0
     var displayRestoreDelay: Duration = .seconds(3)
+    private let deskRelayViewportSync = DeskRelayViewportSync()
     lazy var media: MediaEngine = {
         let engine = MediaEngine()
         engine.onAllSessionsClosed = { [weak self] in
@@ -384,6 +385,7 @@ final class HostController {
         let trace: Bool
         let switchDirection: Bool
         let clientID: String?
+        let viewport: (width: Double, height: Double)?
     }
 
     @inline(never)
@@ -420,12 +422,22 @@ final class HostController {
         let switchDirection = (try JSONObject.optBool(o, "switchDirection") == true) && !req.direct
         let rawClientID = try JSONObject.optString(o, "clientId")?.trimmingCharacters(in: .whitespacesAndNewlines)
         let clientID: String? = rawClientID.flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
+        let rawViewportWidth = try JSONObject.optInt(o, "viewportWidth")
+        let rawViewportHeight = try JSONObject.optInt(o, "viewportHeight")
+        let viewport: (width: Double, height: Double)?
+        if let rawViewportWidth, let rawViewportHeight, rawViewportWidth > 0, rawViewportHeight > 0 {
+            viewport = (Double(rawViewportWidth), Double(rawViewportHeight))
+        } else if rawViewportWidth != nil || rawViewportHeight != nil {
+            throw PlatformError("Invalid viewport size.", status: 400)
+        } else {
+            viewport = nil
+        }
         return ParsedOffer(
             sdp: sdp, display: display, fps: fps, audio: audio,
             maxBitrateMbps: maxBitrateMbps, showCursor: showCursor,
             codec: codec, preferredCodec: preferredCodec, hevcLevel: hevcLevel,
             maxCaptureSize: maxCaptureSize, trace: trace, switchDirection: switchDirection,
-            clientID: clientID
+            clientID: clientID, viewport: viewport
         )
     }
 
@@ -470,6 +482,9 @@ final class HostController {
                 ownerClientIP: Self.normalizeClientIP(req.clientIP),
                 switchDirection: parsed.switchDirection, clientID: parsed.clientID, trace: parsed.trace
             )
+            if let viewport = parsed.viewport {
+                deskRelayViewportSync.submit(width: viewport.width, height: viewport.height)
+            }
             return ["sessionID": result.sessionID, "sdp": result.sdp]
         } catch {
             media.lastSessionError = error.localizedDescription
@@ -483,11 +498,20 @@ final class HostController {
         guard parts.count == 4 else { throw PlatformError("Unknown endpoint.", status: 404) }
         let sessionID = String(parts[2])
         let action = parts[3]
-        guard action == "audio" || action == "stream" || action == "display" else {
+        guard action == "audio" || action == "stream" || action == "display" || action == "viewport" else {
             throw PlatformError("Unknown endpoint.", status: 404)
         }
         try authorizeSessionAccess(req, sessionID: sessionID)
         let body = try JSONObject.decode(req.body)
+        if action == "viewport" {
+            guard let width = JSONObject.double(body, "width"),
+                  let height = JSONObject.double(body, "height"),
+                  width.isFinite, height.isFinite, width > 0, height > 0 else {
+                throw PlatformError("Invalid viewport size.", status: 400)
+            }
+            deskRelayViewportSync.submit(width: width, height: height)
+            return ["accepted": true]
+        }
         if action == "audio" {
             guard let sdp = body["sdp"] as? String else {
                 throw PlatformError("Invalid audio offer.", status: 400)

@@ -153,6 +153,58 @@ export function initSession({
   let foregroundWatchdog = null;
   let pauseResumeTimer = null;
   let pauseResumeAttempts = 0;
+  let viewportReportTimer = null;
+  let viewportStabilityTimer = null;
+
+  const readViewportSize = () => {
+    const vv = window.visualViewport;
+    if (vv?.width > 0 && vv?.height > 0) {
+      return { width: Math.round(vv.width), height: Math.round(vv.height) };
+    }
+    const rect = stage?.getBoundingClientRect?.();
+    if (rect?.width > 0 && rect?.height > 0) {
+      return { width: Math.round(rect.width), height: Math.round(rect.height) };
+    }
+    if (window.innerWidth > 0 && window.innerHeight > 0) {
+      return { width: Math.round(window.innerWidth), height: Math.round(window.innerHeight) };
+    }
+    return null;
+  };
+
+  const reportViewport = async (session, force = false, measuredViewport = null) => {
+    if (!session?.id || current !== session) return;
+    const viewport = measuredViewport || readViewportSize();
+    if (!viewport || (viewport.width === session.viewport?.width && viewport.height === session.viewport?.height && !force)) return;
+    const version = (session.viewportReportVersion || 0) + 1;
+    session.viewportReportVersion = version;
+    try {
+      await api('/api/sessions/' + encodeURIComponent(session.id) + '/viewport', 'POST', viewport);
+      if (current === session && session.viewportReportVersion === version) session.viewport = viewport;
+    } catch {
+      // The next window resize or reconnect will retry without interrupting video.
+    }
+  };
+
+  const queueViewportReport = () => {
+    clearTimeout(viewportReportTimer);
+    clearTimeout(viewportStabilityTimer);
+    viewportReportTimer = setTimeout(() => {
+      viewportReportTimer = null;
+      const session = current;
+      const first = readViewportSize();
+      viewportStabilityTimer = setTimeout(() => {
+        viewportStabilityTimer = null;
+        const second = readViewportSize();
+        if (!first || !second || first.width !== second.width || first.height !== second.height) {
+          queueViewportReport();
+          return;
+        }
+        reportViewport(session, false, second);
+      }, 200);
+    }, 700);
+  };
+  window.addEventListener('resize', queueViewportReport, { passive: true });
+  window.visualViewport?.addEventListener('resize', queueViewportReport, { passive: true });
 
   const clearConnectOverlay = () => clearTimeout(connectOverlayTimer);
   const setSuppressAutoReconnect = (value) => { suppressAutoReconnect = value; };
@@ -231,8 +283,11 @@ export function initSession({
       pauseResumeAttempts = 0;
       getInput().releaseAll();
       getTransfer?.()?.resetSession?.();
+      clearTimeout(viewportReportTimer);
+      clearTimeout(viewportStabilityTimer);
     }
     session.pc.close();
+    if (session.viewportTimer) clearTimeout(session.viewportTimer);
     if (session.id) {
       const path = '/api/sessions/' + encodeURIComponent(session.id);
       fetch(path, { method: 'DELETE', keepalive: pageExit }).catch(() => {});
@@ -322,6 +377,8 @@ export function initSession({
         },
         audio: prefs.audio,
         id: null,
+        viewport: null,
+        viewportReportVersion: 0,
       };
       current = session;
       ov()?.startSlowConnectDiag(session);
@@ -601,6 +658,11 @@ export function initSession({
         showCursor: false,
         clientId: getClientId(),
       };
+      const initialViewport = readViewportSize();
+      if (initialViewport) {
+        request.viewportWidth = initialViewport.width;
+        request.viewportHeight = initialViewport.height;
+      }
       if (prefs.dataSaver) request.maxBitrateMbps = 3;
       if (prefs.codec !== 'auto') request.codec = prefs.codec;
       if (preferHdr) {
@@ -617,6 +679,7 @@ export function initSession({
       }
       const answer = await api('/api/offer', 'POST', request);
       session.id = answer.sessionID;
+      session.viewport = initialViewport;
       if (generation !== version) {
         retire(session);
         return;
