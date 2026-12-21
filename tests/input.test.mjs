@@ -307,7 +307,7 @@ test('mouse dock button hold-and-slide enforces 3px deadzone and drags smoothly'
   ]);
 });
 
-test('mobile mouse overlay toggle hides the dock and cursor without changing trackpad mode', () => {
+test('mobile mouse overlay toggle hides only the dock without changing trackpad mode', () => {
   const dockClasses = new Set();
   const attrs = new Map();
   const mouseDock = {
@@ -378,7 +378,7 @@ test('mobile mouse overlay toggle hides the dock and cursor without changing tra
   assert.equal(prefs.mouseOverlay, false);
   assert.equal(prefs.touch, 'trackpad');
   assert.equal(dockClasses.has('dock-hidden'), true);
-  assert.equal(cursor.hidden, true);
+  assert.equal(cursor.hidden, false);
   assert.equal(attrs.get('overlay:aria-pressed'), 'false');
   assert.equal(overlayButton.title, 'Show mouse overlay');
   assert.equal(saves, 1);

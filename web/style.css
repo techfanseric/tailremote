@@ -2026,11 +2026,11 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
   display: block;
   transform: translate(calc(-1 * var(--cx, 3.8px)), calc(-1 * var(--cy, 2.3px)));
   transform-origin: var(--cx, 3.8px) var(--cy, 2.3px);
-  scale: 1;
+  scale: 1.25;
   transition: scale 0.08s ease-out;
 }
 #touchCursor.pressed svg {
-  scale: 0.86;
+  scale: 1.08;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -70,8 +70,8 @@ export function installMobileUI({
       mouseOverlayButton.setAttribute('aria-pressed', String(overlayOn));
       mouseOverlayButton.title = t(overlayOn ? 'toolbar.hideMouseOverlay' : 'toolbar.showMouseOverlay');
     }
-    if (touchCursor && !overlayOn) touchCursor.hidden = true;
-    if (mouseOn && overlayOn) input.showCursor();
+    // The toggle controls the dock only. Trackpad mode keeps the remote pointer visible.
+    if (mouseOn) input.showCursor();
     else input.syncCursor();
   }
 
