@@ -102,6 +102,7 @@ const EN_DICT = {
   "panel.addingVirtualDriver": "Setting up virtual display… approve any Windows driver prompt if shown",
   "panel.addVirtualTitle": "Create a virtual display matched 1:1 to this screen",
   "panel.streamMode": "Mode",
+  "panel.keyboard": "Keyboard",
   "panel.auto": "Maxxing",
   "panel.dataSaver": "Data Saver",
   "panel.streamModeDesc": "Sharp image with best smoothness when possible. Data Saver uses less bandwidth.",

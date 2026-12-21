@@ -80,6 +80,7 @@
   "panel.addingVirtualDriver": "正在配置虚拟显示器… 如弹出 Windows 驱动安装窗口请点击安装",
   "panel.addVirtualTitle": "创建与当前屏幕 1:1 匹配的虚拟显示器",
   "panel.streamMode": "模式",
+  "panel.keyboard": "键盘",
   "panel.auto": "拉满",
   "panel.dataSaver": "省流",
   "panel.streamModeDesc": "优先保证画面清晰流畅；省流模式可减少流量消耗。",

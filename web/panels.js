@@ -526,6 +526,22 @@ export function installPanels({
   $('qualityButton').onclick = () => {
     if (!openPanel(t('toolbar.stream'), $('qualityButton'))) return;
     const prefs = getPrefs();
+    if (touchViewer) {
+      segmentedField(
+        content,
+        t('panel.keyboard'),
+        [
+          ['off', t('panel.off')],
+          ['on', t('panel.on')],
+        ],
+        input.isSoftKeyboardOpen?.() ? 'on' : 'off',
+        (value) => {
+          closePanel();
+          if (value === 'on') setTimeout(() => input.openSoftKeyboard(), 0);
+          else input.closeSoftKeyboard();
+        },
+      );
+    }
     const modeRow = segmentedField(
       content,
       t('panel.streamMode'),
