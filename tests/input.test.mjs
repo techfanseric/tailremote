@@ -370,7 +370,7 @@ test('mobile mouse overlay toggle hides only the dock without changing trackpad 
   refreshTouchMode();
   assert.equal(prefs.touch, 'trackpad');
   assert.equal(dockClasses.has('dock-hidden'), false);
-  assert.equal(byId.dockKeyboard.hidden, true);
+  assert.equal(byId.dockKeyboard.hidden, false);
   assert.equal(attrs.get('overlay:aria-pressed'), 'true');
   assert.equal(overlayButton.title, 'Hide mouse overlay');
   assert.equal(showCursorCalls, 1);

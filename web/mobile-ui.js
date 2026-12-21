@@ -60,11 +60,12 @@ export function installMobileUI({
     setDockHidden(mouseDock, !mouseOn || kbOpen || !overlayOn);
     mouseDock.hidden = false;
     if (dockKeyboard) {
-      // Keep the keyboard switch out of the remote desktop surface. It remains
-      // available from the settings panel so it does not cover the pointer.
-      setDockHidden(dockKeyboard, true);
+      // Keep the keyboard switch immediately available. When the mouse dock is
+      // hidden, center the switch instead of leaving it in the empty dock slot.
+      setClass(dockKeyboard, 'dock-solo', !mouseOn || !overlayOn);
+      setDockHidden(dockKeyboard, kbOpen);
       dockKeyboard.setAttribute('aria-pressed', String(kbOpen));
-      dockKeyboard.hidden = true;
+      dockKeyboard.hidden = false;
     }
     mouseButton.setAttribute('aria-pressed', String(mouseOn));
     if (mouseOverlayButton) {
