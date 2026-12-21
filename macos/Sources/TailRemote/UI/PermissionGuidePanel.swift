@@ -35,7 +35,7 @@ final class PermissionGuidePanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 250, height: 150),
+            contentRect: NSRect(x: 0, y: 0, width: 260, height: 158),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -49,6 +49,7 @@ final class PermissionGuidePanel: NSPanel {
         becomesKeyOnlyIfNeeded = true
         isMovableByWindowBackground = true
         contentView = makeContentView()
+        setContentSize(NSSize(width: 260, height: 158))
         closeButton.isBordered = false
         closeButton.font = NSFont.systemFont(ofSize: 18, weight: .regular)
         closeButton.contentTintColor = .secondaryLabelColor
@@ -149,6 +150,7 @@ final class PermissionGuidePanel: NSPanel {
         )
         let iconStack = HubTheme.makeStack([dragIcon, hint], orientation: .vertical, alignment: .centerX, spacing: 4)
         let textStack = HubTheme.makeStack([titleLabel, instructionLabel, targetLabel], orientation: .vertical, alignment: .leading, spacing: 3)
+        textStack.widthAnchor.constraint(equalToConstant: 185).isActive = true
         let topStack = HubTheme.makeStack([iconStack, textStack], orientation: .horizontal, alignment: .centerY, spacing: 7)
 
         let footer = HubTheme.makeStack([settingsButton, HubTheme.makeSpacer(priority: .init(1)), closeButton], orientation: .horizontal, alignment: .centerY, spacing: 8)
